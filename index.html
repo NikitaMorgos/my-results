@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мои конкурсы — WCS дашборд</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;
+  --blue:#4361ee;--purple:#7209b7;--pink:#f72585;--green:#2dc653;--orange:#f4a261;--cyan:#06b6d4;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);
+  line-height:1.55;padding:24px 16px 80px;}
+.wrap{max-width:1100px;margin:0 auto;}
+h1{font-size:1.7rem;margin-bottom:4px;}
+h2{font-size:1.15rem;margin:0 0 14px;}
+.sub{color:var(--muted);font-size:.9rem;}
+.nav{position:sticky;top:0;z-index:10;background:rgba(13,17,23,.92);backdrop-filter:blur(6px);
+  display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;margin:18px 0 8px;border-bottom:1px solid var(--border);}
+.nav a{color:var(--muted);text-decoration:none;font-size:.85rem;padding:5px 12px;
+  border:1px solid var(--border);border-radius:20px;white-space:nowrap;}
+.nav a:hover{color:var(--text);border-color:var(--muted);}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.kpi .v{font-size:1.5rem;font-weight:700;}
+.kpi .l{color:var(--muted);font-size:.8rem;margin-top:2px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:18px;margin:16px 0;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:800px){.grid2{grid-template-columns:1fr;}}
+.chart-box{position:relative;height:320px;}
+.chart-box.tall{height:400px;}
+table{width:100%;border-collapse:collapse;font-size:.85rem;}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--border);}
+th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;}
+th:hover{color:var(--text);}
+tr:hover td{background:rgba(255,255,255,.03);}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.75rem;border:1px solid var(--border);}
+.final-badge{background:rgba(45,198,83,.15);color:var(--green);border-color:rgba(45,198,83,.4);}
+.win-badge{background:rgba(244,162,97,.15);color:var(--orange);border-color:rgba(244,162,97,.4);}
+input[type=text],select{background:var(--bg);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:7px 12px;font-size:.85rem;outline:none;}
+input[type=text]:focus,select:focus{border-color:var(--blue);}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:30px;}
+details summary{cursor:pointer;color:var(--muted);font-size:.82rem;}
+.pnote{color:var(--muted);font-size:.82rem;margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Мои конкурсы — West Coast Swing</h1>
+  <div class="sub" id="subline"></div>
+
+  <div class="nav">
+    <a href="#s-summary">Сводка</a>
+    <a href="#s-types">Типы и дивизионы</a>
+    <a href="#s-results">Результаты</a>
+    <a href="#s-points">Пойнты WSDC</a>
+    <a href="#s-geo">География</a>
+    <a href="#s-partners">Партнёрши</a>
+    <a href="#s-log">Журнал</a>
+  </div>
+
+  <section id="s-summary">
+    <div class="cards" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><h2>Ивенты и номинации по полугодиям</h2><div class="chart-box"><canvas id="chActivity"></canvas></div></div>
+      <div class="card"><h2>Средний результат (доля-место, ниже = лучше)</h2><div class="chart-box"><canvas id="chAvgShare"></canvas></div></div>
+    </div>
+    <div class="card"><h2>Финалы: количество и доля</h2><div class="chart-box"><canvas id="chFinals"></canvas></div></div>
+  </section>
+
+  <section id="s-types">
+    <div class="grid2">
+      <div class="card"><h2>Типы номинаций по полугодиям</h2><div class="chart-box"><canvas id="chTypes"></canvas></div></div>
+      <div class="card"><h2>Доля финалов по типам</h2><div class="chart-box"><canvas id="chFinalsByType"></canvas></div></div>
+    </div>
+    <div class="card"><h2>Дивизионы по полугодиям</h2><div class="chart-box"><canvas id="chDivisions"></canvas></div></div>
+  </section>
+
+  <section id="s-results">
+    <div class="card">
+      <h2>Все результаты во времени</h2>
+      <div class="controls">
+        <select id="fltType"><option value="">Все типы</option></select>
+        <select id="fltRole"><option value="">Обе роли</option><option value="L">Leader</option><option value="F">Follower</option></select>
+      </div>
+      <div class="chart-box tall"><canvas id="chScatter"></canvas></div>
+      <div class="pnote">Доля-место = место / число участников. 0.1 — топ-10% номинации, 1.0 — последнее место. Крупные точки — финалы.</div>
+    </div>
+  </section>
+
+  <section id="s-points">
+    <div class="card">
+      <h2>Накопленные пойнты WSDC</h2>
+      <div class="chart-box"><canvas id="chPoints"></canvas></div>
+      <div class="pnote">Пороги WSDC: 16 пойнтов Novice → Intermediate, 30 Intermediate → Advanced.</div>
+    </div>
+  </section>
+
+  <section id="s-geo">
+    <div class="card"><h2>География: города и ивенты</h2><div class="chart-box tall"><canvas id="chGeo"></canvas></div></div>
+  </section>
+
+  <section id="s-partners">
+    <div class="card">
+      <h2>Партнёрши в Strictly</h2>
+      <table id="tblPartners">
+        <thead><tr><th>Партнёрша</th><th>Выходов</th><th>Финалов</th><th>Лучшее место</th><th>Средняя доля-место</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="s-log">
+    <div class="card">
+      <h2>Журнал выступлений</h2>
+      <div class="controls">
+        <input type="text" id="logSearch" placeholder="Поиск: ивент, номинация, город...">
+        <select id="logYear"><option value="">Все годы</option></select>
+      </div>
+      <div style="overflow-x:auto;">
+      <table id="tblLog">
+        <thead><tr>
+          <th data-k="date">Дата</th><th data-k="event">Ивент</th><th data-k="city">Город</th>
+          <th data-k="nomination">Номинация</th><th data-k="type">Тип</th><th data-k="division">Дивизион</th>
+          <th data-k="role">Роль</th><th data-k="place">Место</th><th data-k="participants">Участников</th>
+          <th data-k="share">Доля</th><th data-k="points">Пойнты</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer" id="footer"></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DASH;
+const C = {blue:'#4361ee',purple:'#7209b7',pink:'#f72585',green:'#2dc653',orange:'#f4a261',cyan:'#06b6d4',muted:'#8b949e'};
+const TYPE_COLORS = {'J&J WSDC':C.blue,'J&J прочее':C.cyan,'Strictly':C.pink,'J&J Sophisticated':C.purple,'FUN':C.orange,'ТДД':C.green};
+const DIV_COLORS = {'Newcomer':C.cyan,'Novice':C.blue,'Intermediate':C.purple,'Advanced':C.pink,'All-Stars':C.orange};
+const tc = t => TYPE_COLORS[t] || C.muted;
+
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'Segoe UI',Tahoma,sans-serif";
+
+document.getElementById('subline').textContent =
+  `${D.summary.firstDate} — ${D.summary.lastDate} · обновлено ${D.generated}`;
+document.getElementById('footer').textContent =
+  `Данные: DanceConvention + ручные записи · сборка ${D.generated}`;
+
+// ── KPI ──────────────────────────────────────────────────────────────────
+const s = D.summary;
+const pts = Object.entries(s.pointsByDivision).filter(([,v])=>v>0)
+  .map(([d,v])=>`${v} ${d.slice(0,3)}`).join(' · ') || '0';
+const kpis = [
+  [s.events, 'ивентов'],
+  [s.nominations, 'номинаций'],
+  [`${s.finals} (${Math.round(s.finalsShare*100)}%)`, 'финалов'],
+  [s.wins, 'побед'],
+  [pts, 'пойнты WSDC'],
+  [s.currentDivision, 'текущий дивизион'],
+  [s.cities, 'городов'],
+];
+document.getElementById('kpis').innerHTML =
+  kpis.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+// ── Активность по полугодиям ─────────────────────────────────────────────
+new Chart(chActivity, {data:{labels:D.sprints, datasets:[
+  {type:'bar',label:'Номинации',data:D.bySprint.map(x=>x.nominations),backgroundColor:C.blue+'99',borderRadius:4},
+  {type:'line',label:'Ивенты',data:D.bySprint.map(x=>x.events),borderColor:C.orange,backgroundColor:C.orange,tension:.3},
+]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
+
+new Chart(chAvgShare, {type:'line',data:{labels:D.sprints,datasets:[
+  {label:'Средняя доля-место',data:D.bySprint.map(x=>x.avgShare),borderColor:C.pink,backgroundColor:C.pink+'33',fill:true,tension:.3},
+]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},
+  scales:{y:{min:0,max:1,reverse:true,title:{display:true,text:'ниже = лучше (ось перевёрнута)'}}}}});
+
+new Chart(chFinals, {data:{labels:D.sprints,datasets:[
+  {type:'bar',label:'Финалы',data:D.bySprint.map(x=>x.finals),backgroundColor:C.green+'99',borderRadius:4,yAxisID:'y'},
+  {type:'line',label:'Доля финалов',data:D.bySprint.map(x=>x.finalsShare),borderColor:C.orange,tension:.3,yAxisID:'y2'},
+]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},
+  scales:{y:{beginAtZero:true},y2:{position:'right',min:0,max:1,grid:{display:false},
+    ticks:{callback:v=>Math.round(v*100)+'%'}}}}});
+
+// ── Типы ─────────────────────────────────────────────────────────────────
+new Chart(chTypes, {type:'bar',data:{labels:D.sprints,
+  datasets:D.types.map(t=>({label:t,data:D.typesBySprint[t],backgroundColor:tc(t)+'cc',stack:'s',borderRadius:2}))},
+  options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+
+const fbt = D.types.map(t=>D.finalsByType[t]);
+new Chart(chFinalsByType, {type:'bar',data:{labels:D.types,datasets:[
+  {label:'Доля финалов',data:fbt.map(x=>x.share),backgroundColor:D.types.map(t=>tc(t)+'cc'),borderRadius:4},
+]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},
+  tooltip:{callbacks:{label:ctx=>{const f=fbt[ctx.dataIndex];return ` ${f.finals} из ${f.total} (${Math.round((f.share||0)*100)}%)`;}}}},
+  scales:{x:{min:0,max:1,ticks:{callback:v=>Math.round(v*100)+'%'}}}}});
+
+new Chart(chDivisions, {type:'bar',data:{labels:D.sprints,
+  datasets:D.divisions.map(d=>({label:d,data:D.divBySprint[d],backgroundColor:(DIV_COLORS[d]||C.muted)+'cc',stack:'s',borderRadius:2}))},
+  options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+
+// ── Скаттер результатов ──────────────────────────────────────────────────
+const fltType = document.getElementById('fltType');
+D.types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;fltType.appendChild(o);});
+let scatterChart;
+function drawScatter(){
+  const ft = fltType.value, fr = document.getElementById('fltRole').value;
+  const pts = D.results.filter(r=>(!ft||r.type===ft)&&(!fr||r.role===fr));
+  const ds = D.types.filter(t=>!ft||t===ft).map(t=>({
+    label:t,
+    data:pts.filter(r=>r.type===t).map(r=>({x:r.date,y:r.share,r})),
+    backgroundColor:tc(t)+'cc',
+    pointRadius:pts.filter(r=>r.type===t).map(r=>r.final?7:4),
+    pointHoverRadius:9,
+  }));
+  if(scatterChart) scatterChart.destroy();
+  scatterChart = new Chart(chScatter, {type:'scatter',data:{datasets:ds},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{label:ctx=>{const r=ctx.raw.r;
+        return ` ${r.event} · ${r.nomination}: ${r.place} из ${r.participants}${r.final?' · финал':''}`;}}}},
+      scales:{x:{type:'time',time:{unit:'quarter'}},
+        y:{min:0,max:1,reverse:true,title:{display:true,text:'доля-место (ниже = лучше)'}}}}});
+}
+fltType.onchange = drawScatter;
+document.getElementById('fltRole').onchange = drawScatter;
+drawScatter();
+
+// ── Пойнты ───────────────────────────────────────────────────────────────
+const ptsDs = Object.entries(D.pointsSeries).map(([div,arr])=>({
+  label:div,
+  data:arr.map(p=>({x:p.date,y:p.cum,p})),
+  borderColor:DIV_COLORS[div]||C.muted,
+  backgroundColor:DIV_COLORS[div]||C.muted,
+  stepped:true, pointRadius:5,
+}));
+const thresholds = {id:'thresholds',afterDraw(chart){
+  const {ctx, chartArea:{left,right}, scales:{y}} = chart;
+  [[16,'16 — в Intermediate'],[30,'30 — в Advanced']].forEach(([v,label])=>{
+    if(v > y.max) return;
+    const yy = y.getPixelForValue(v);
+    ctx.save(); ctx.strokeStyle='#8b949e66'; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(left,yy); ctx.lineTo(right,yy); ctx.stroke();
+    ctx.fillStyle='#8b949e'; ctx.font='11px Segoe UI'; ctx.fillText(label, left+6, yy-5);
+    ctx.restore();
+  });
+}};
+new Chart(chPoints, {type:'line',data:{datasets:ptsDs},plugins:[thresholds],
+  options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},
+    tooltip:{callbacks:{label:ctx=>{const p=ctx.raw.p;
+      return ` ${p.event}: +${p.points} (итого ${p.cum})`;}}}},
+    scales:{x:{type:'time',time:{unit:'quarter'}},
+      y:{beginAtZero:true,suggestedMax:20,title:{display:true,text:'пойнты'}}}}});
+
+// ── География ────────────────────────────────────────────────────────────
+new Chart(chGeo, {type:'bar',data:{labels:D.geography.map(g=>g.city),datasets:[
+  {label:'Визитов на ивенты',data:D.geography.map(g=>g.visits),
+   backgroundColor:C.cyan+'cc',borderRadius:4},
+]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},
+  tooltip:{callbacks:{afterLabel:ctx=>{
+    const g=D.geography[ctx.dataIndex];
+    return Object.entries(g.events).map(([e,n])=>`${e}${n>1?' ×'+n:''}`).join(', ');}}}},
+  scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}});
+
+// ── Партнёрши ────────────────────────────────────────────────────────────
+const ptb = document.querySelector('#tblPartners tbody');
+D.partners.forEach(p=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${p.name}</td><td>${p.count}</td>
+    <td>${p.finals?`<span class="badge final-badge">${p.finals}</span>`:'—'}</td>
+    <td>${p.bestPlace??'—'}</td><td>${p.avgShare??'—'}</td>
+    <td><details><summary>детали</summary>${p.items.map(i=>
+      `${i.date} · ${i.event} · ${i.nomination}: ${i.place} из ${i.participants}${i.final?' · финал':''}`
+    ).join('<br>')}</details></td>`;
+  ptb.appendChild(tr);
+});
+
+// ── Журнал ───────────────────────────────────────────────────────────────
+const logYears = [...new Set(D.rows.map(r=>r.year))].sort().reverse();
+const ySel = document.getElementById('logYear');
+logYears.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;ySel.appendChild(o);});
+let logSort = {k:'date', dir:-1};
+function renderLog(){
+  const q = document.getElementById('logSearch').value.toLowerCase();
+  const y = ySel.value;
+  let rows = D.rows.filter(r=>
+    (!y || String(r.year)===y) &&
+    (!q || [r.event,r.nomination,r.city,r.type,r.division].join(' ').toLowerCase().includes(q)));
+  rows = rows.slice().sort((a,b)=>{
+    const va=a[logSort.k]??'', vb=b[logSort.k]??'';
+    return (va<vb?-1:va>vb?1:0)*logSort.dir;});
+  document.querySelector('#tblLog tbody').innerHTML = rows.map(r=>`<tr>
+    <td style="white-space:nowrap">${r.date}</td>
+    <td>${r.event}${r.place===1?' <span class="badge win-badge">1 место</span>':(r.final?' <span class="badge final-badge">финал</span>':'')}</td>
+    <td>${r.city}</td><td>${r.nomination}</td><td>${r.type}</td><td>${r.division}</td>
+    <td>${r.role}</td><td>${r.place??''}</td><td>${r.participants??''}</td>
+    <td>${r.share!=null?r.share.toFixed(2):''}</td><td>${r.points??''}</td></tr>`).join('');
+}
+document.getElementById('logSearch').oninput = renderLog;
+ySel.onchange = renderLog;
+document.querySelectorAll('#tblLog th').forEach(th=>{
+  th.onclick = ()=>{
+    const k = th.dataset.k;
+    logSort = {k, dir: logSort.k===k ? -logSort.dir : 1};
+    renderLog();
+  };
+});
+renderLog();
+</script>
+</body>
+</html>
