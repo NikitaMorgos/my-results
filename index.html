@@ -86,6 +86,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.82rem;}
       <div class="controls">
         <select id="fltType"><option value="">Все типы</option></select>
         <select id="fltSubtype"><option value="">Все подтипы</option></select>
+        <select id="fltDivision"><option value="">Все дивизионы</option></select>
         <select id="fltRole"><option value="">Обе роли</option><option value="L">Leader</option><option value="F">Follower</option></select>
         <select id="fltEvent"><option value="">Все конкурсы</option></select>
       </div>
@@ -212,6 +213,7 @@ new Chart(chDivisions, {type:'bar',data:{labels:D.sprints,
 // ── Скаттер результатов ──────────────────────────────────────────────────
 const fltType = document.getElementById('fltType');
 const fltSubtype = document.getElementById('fltSubtype');
+const fltDivision = document.getElementById('fltDivision');
 const fltEvent = document.getElementById('fltEvent');
 const SUBTYPES = ['ProAm', 'Jackpot', 'Double trouble', 'Switch', 'Stealing', 'Blind'];
 function inferSubtype(nomination){
@@ -231,13 +233,16 @@ function resultSubtype(r){
 }
 D.types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;fltType.appendChild(o);});
 SUBTYPES.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fltSubtype.appendChild(o);});
+(D.divisions || [...new Set(D.results.map(r=>r.division).filter(Boolean))]).forEach(d=>{
+  const o=document.createElement('option');o.value=d;o.textContent=d;fltDivision.appendChild(o);
+});
 [...new Set(D.results.map(r=>r.event).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru')).forEach(e=>{
   const o=document.createElement('option');o.value=e;o.textContent=e;fltEvent.appendChild(o);
 });
 let scatterChart;
 function drawScatter(){
-  const ft = fltType.value, fs = fltSubtype.value, fr = document.getElementById('fltRole').value, fe = fltEvent.value;
-  const pts = D.results.filter(r=>(!ft||r.type===ft)&&(!fs||resultSubtype(r)===fs)&&(!fr||r.role===fr)&&(!fe||r.event===fe));
+  const ft = fltType.value, fs = fltSubtype.value, fd = fltDivision.value, fr = document.getElementById('fltRole').value, fe = fltEvent.value;
+  const pts = D.results.filter(r=>(!ft||r.type===ft)&&(!fs||resultSubtype(r)===fs)&&(!fd||r.division===fd)&&(!fr||r.role===fr)&&(!fe||r.event===fe));
   const ds = D.types.filter(t=>!ft||t===ft).map(t=>({
     label:t,
     data:pts.filter(r=>r.type===t).map(r=>({x:r.date,y:r.share,r})),
@@ -255,6 +260,7 @@ function drawScatter(){
 }
 fltType.onchange = drawScatter;
 fltSubtype.onchange = drawScatter;
+fltDivision.onchange = drawScatter;
 document.getElementById('fltRole').onchange = drawScatter;
 fltEvent.onchange = drawScatter;
 drawScatter();
