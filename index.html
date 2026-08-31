@@ -85,6 +85,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.82rem;}
       <h2>Все результаты во времени</h2>
       <div class="controls">
         <select id="fltType"><option value="">Все типы</option></select>
+        <select id="fltSubtype"><option value="">Все подтипы</option></select>
         <select id="fltRole"><option value="">Обе роли</option><option value="L">Leader</option><option value="F">Follower</option></select>
         <select id="fltEvent"><option value="">Все конкурсы</option></select>
       </div>
@@ -210,15 +211,33 @@ new Chart(chDivisions, {type:'bar',data:{labels:D.sprints,
 
 // ── Скаттер результатов ──────────────────────────────────────────────────
 const fltType = document.getElementById('fltType');
+const fltSubtype = document.getElementById('fltSubtype');
 const fltEvent = document.getElementById('fltEvent');
+const SUBTYPES = ['ProAm', 'Jackpot', 'Double trouble', 'Switch', 'Stealing', 'Blind'];
+function inferSubtype(nomination){
+  const n = (nomination || '').toLowerCase();
+  if (n.includes('switch')) return 'Switch';
+  if (n.includes('steal')) return 'Stealing';
+  if (n.includes('double')) return 'Double trouble';
+  if (n.includes('jackpot') || n.includes('jack pot')) return 'Jackpot';
+  if (n.includes('blind')) return 'Blind';
+  if (n.replace(/[-\s]/g, '').includes('proam')) return 'ProAm';
+  return '';
+}
+const subtypeByKey = {};
+(D.rows || []).forEach(r => { if (r.subtype) subtypeByKey[`${r.date}|${r.event}|${r.nomination}|${r.role}`] = r.subtype; });
+function resultSubtype(r){
+  return r.subtype || subtypeByKey[`${r.date}|${r.event}|${r.nomination}|${r.role}`] || inferSubtype(r.nomination) || '';
+}
 D.types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;fltType.appendChild(o);});
+SUBTYPES.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fltSubtype.appendChild(o);});
 [...new Set(D.results.map(r=>r.event).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru')).forEach(e=>{
   const o=document.createElement('option');o.value=e;o.textContent=e;fltEvent.appendChild(o);
 });
 let scatterChart;
 function drawScatter(){
-  const ft = fltType.value, fr = document.getElementById('fltRole').value, fe = fltEvent.value;
-  const pts = D.results.filter(r=>(!ft||r.type===ft)&&(!fr||r.role===fr)&&(!fe||r.event===fe));
+  const ft = fltType.value, fs = fltSubtype.value, fr = document.getElementById('fltRole').value, fe = fltEvent.value;
+  const pts = D.results.filter(r=>(!ft||r.type===ft)&&(!fs||resultSubtype(r)===fs)&&(!fr||r.role===fr)&&(!fe||r.event===fe));
   const ds = D.types.filter(t=>!ft||t===ft).map(t=>({
     label:t,
     data:pts.filter(r=>r.type===t).map(r=>({x:r.date,y:r.share,r})),
@@ -235,6 +254,7 @@ function drawScatter(){
         y:{min:0,max:1,reverse:true,title:{display:true,text:'доля-место (ниже = лучше)'}}}}});
 }
 fltType.onchange = drawScatter;
+fltSubtype.onchange = drawScatter;
 document.getElementById('fltRole').onchange = drawScatter;
 fltEvent.onchange = drawScatter;
 drawScatter();
