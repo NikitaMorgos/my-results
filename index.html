@@ -215,7 +215,7 @@ const fltType = document.getElementById('fltType');
 const fltSubtype = document.getElementById('fltSubtype');
 const fltDivision = document.getElementById('fltDivision');
 const fltEvent = document.getElementById('fltEvent');
-const SUBTYPES = ['ProAm', 'Jackpot', 'Double trouble', 'Switch', 'Stealing', 'Blind'];
+const SUBTYPES = ['ProAm', 'Jackpot', 'Pro', 'Double trouble', 'Switch', 'Stealing', 'Blind'];
 function inferSubtype(nomination){
   const n = (nomination || '').toLowerCase();
   if (n.includes('switch')) return 'Switch';
@@ -230,6 +230,9 @@ const subtypeByKey = {};
 (D.rows || []).forEach(r => { if (r.subtype) subtypeByKey[`${r.date}|${r.event}|${r.nomination}|${r.role}`] = r.subtype; });
 function resultSubtype(r){
   return r.subtype || subtypeByKey[`${r.date}|${r.event}|${r.nomination}|${r.role}`] || inferSubtype(r.nomination) || '';
+}
+function nominationLabel(r){
+  return resultSubtype(r) === 'Pro' && !/\bPro$/i.test(r.nomination) ? `${r.nomination} Pro` : r.nomination;
 }
 D.types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;fltType.appendChild(o);});
 SUBTYPES.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fltSubtype.appendChild(o);});
@@ -254,7 +257,7 @@ function drawScatter(){
   scatterChart = new Chart(chScatter, {type:'scatter',data:{datasets:ds},
     options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},
       tooltip:{callbacks:{label:ctx=>{const r=ctx.raw.r;
-        return ` ${r.event} · ${r.nomination}: ${r.place} из ${r.participants}${r.final?' · финал':''}`;}}}},
+        return ` ${r.event} · ${nominationLabel(r)}: ${r.place} из ${r.participants}${r.final?' · финал':''}`;}}}},
       scales:{x:{type:'time',time:{unit:'quarter'}},
         y:{min:0,max:1,reverse:true,title:{display:true,text:'доля-место (ниже = лучше)'}}}}});
 }
@@ -324,14 +327,14 @@ function renderLog(){
   const y = ySel.value;
   let rows = D.rows.filter(r=>
     (!y || String(r.year)===y) &&
-    (!q || [r.event,r.nomination,r.city,r.type,r.division].join(' ').toLowerCase().includes(q)));
+    (!q || [r.event,nominationLabel(r),r.city,r.type,r.division].join(' ').toLowerCase().includes(q)));
   rows = rows.slice().sort((a,b)=>{
     const va=a[logSort.k]??'', vb=b[logSort.k]??'';
     return (va<vb?-1:va>vb?1:0)*logSort.dir;});
   document.querySelector('#tblLog tbody').innerHTML = rows.map(r=>`<tr>
     <td style="white-space:nowrap">${r.date}</td>
     <td>${r.event}${r.place===1?' <span class="badge win-badge">1 место</span>':(r.final?' <span class="badge final-badge">финал</span>':'')}</td>
-    <td>${r.city}</td><td>${r.nomination}</td><td>${r.type}</td><td>${r.division}</td>
+    <td>${r.city}</td><td>${nominationLabel(r)}</td><td>${r.type}</td><td>${r.division}</td>
     <td>${r.role}</td><td>${r.place??''}</td><td>${r.participants??''}</td>
     <td>${r.share!=null?r.share.toFixed(2):''}</td><td>${r.points??''}</td></tr>`).join('');
 }
